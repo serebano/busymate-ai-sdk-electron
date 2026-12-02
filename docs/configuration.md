@@ -13,7 +13,8 @@
 | `mint` | Required authenticated-backend callback; `Promise<{ token, nonce } \| null>`, fresh for every request. |
 | `onAction` | Optional fixed app-action handler; return `true` only when handled. |
 | `onClose` | Optional host dismissal; fallback for the `close` action. |
-| `microphone` | Default `true`: installs the microphone adapter and the combined preload. `false` loads the frozen identity-only preload, so the page sees no `BusymateMicrophone` and every media request is denied. |
+| `microphone` | Default `true`: installs the microphone adapter and the combined preload. `false` loads the identity + events preload (`dist/preload-events.js`; the frozen identity-only preload when `followups` and `openers` are also off), so the page sees no `BusymateMicrophone` and every media request is denied. |
+| `followups`, `openers`, `screen`, `tokenStore`, `store`, `onOpenChat`, `fetch` | Unread follow-ups and Openers (both on by default, `false` opts out). See [unread.md](unread.md) and [openers.md](openers.md). |
 | `session` / `partition` | Default: the dedicated session `persist:busymate-chat`. The adapter owns that session's permission handlers. |
 | `otherPermission` | When you share the session with other WebContents: decides their permissions (default deny). |
 | `openExternal` | Opens https URLs outside the app (bridge `open`, blocked navigations, `window.open`). Default `shell.openExternal` for https only. |
@@ -21,7 +22,7 @@
 | `onEvent` | Host log: `bridge-request` (op and origin only), microphone decisions, `media-permission`, `navigation-blocked`, `window-open-blocked`, `webview-blocked`, `render-process-gone`, `unresponsive`, `responsive`. URLs are logged without query or fragment. |
 | `window` | `createBusymateChatWindow` only: your `BrowserWindow` options (size, parent, title…). `webPreferences` are always the secure set. |
 
-The returned host has `load()`, `resume()`, `accountChanged()`, `dispose()`, `origins`, `webContents`, `bridge`, `microphone`, and `window` or `view`. Add a view to your window with `win.contentView.addChildView(chat.view)` and size it with `setBounds`; call `chat.resume()` when your app returns to the foreground.
+The returned host has `load()`, `resume()`, `accountChanged()`, `dispose()`, `origins`, `webContents`, `bridge`, `microphone`, the follow-ups and Openers members (`unread`, `onUnread`, `refreshUnread`, `setScreen`, `opener`, `onOpener`, `reportOpener`, `badge`, `openChat`, `resetVisitor`, `attachLauncher`) and `window` or `view`. Add a view to your window with `win.contentView.addChildView(chat.view)` and size it with `setBounds`; call `chat.resume()` when your app returns to the foreground.
 
 ## Secure defaults
 

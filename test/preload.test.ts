@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-function loadPreload(file: string, isActive: boolean) {
+function loadPreload(file: string, isActive: boolean, posted: unknown[][] = []) {
   const exposed: Record<string, Record<string, (...args: unknown[]) => unknown>> = {};
   const sent: unknown[][] = [];
   const handlers = new Map<string, (event: unknown, message: unknown) => void>();
@@ -20,15 +20,20 @@ function loadPreload(file: string, isActive: boolean) {
     return electron;
   };
   const source = readFileSync(new URL(file, import.meta.url), "utf8");
-  runInNewContext(`(function (require) {\n${source}\n})`, { navigator: { userActivation: { isActive } } })(requireStub);
+  runInNewContext(`(function (require) {\n${source}\n})`, {
+    navigator: { userActivation: { isActive } },
+    location: { origin: "https://acme.busymate.ai" },
+    window: { postMessage: (...args: unknown[]) => posted.push(args) },
+  })(requireStub);
   return { exposed, sent, handlers };
 }
 
 describe("sandboxed preload", () => {
   it("exposes BusymateBridge (frozen) and BusymateMicrophone with the Android object shape", () => {
     const { exposed, sent, handlers } = loadPreload("../dist/preload.js", true);
-    expect(Object.keys(exposed).sort()).toEqual(["BusymateBridge", "BusymateMicrophone"]);
-    for (const api of Object.values(exposed)) {
+    expect(Object.keys(exposed).sort()).toEqual(["BusymateBridge", "BusymateEvents", "BusymateMicrophone"]);
+    for (const [name, api] of Object.entries(exposed)) {
+      if (name === "BusymateEvents") continue;
       expect(Object.keys(api).sort()).toEqual(["addEventListener", "postMessage", "removeEventListener"]);
     }
     const mic = exposed.BusymateMicrophone!;
@@ -56,5 +61,42 @@ describe("sandboxed preload", () => {
   it("the identity-only preload exposes no microphone port", () => {
     const { exposed } = loadPreload("../frozen/v2/2.0.0/electron/preload.js", true);
     expect(Object.keys(exposed)).toEqual(["BusymateBridge"]);
+  });
+
+  it("exposes only BusymateEvents.postMessage for the follow-ups channel", () => {
+    const { exposed, sent } = loadPreload("../dist/preload.js", true);
+    expect(Object.keys(exposed.BusymateEvents!)).toEqual(["postMessage"]);
+    exposed.BusymateEvents!.postMessage!('{"type":"support.chat.v1.unread","n":1}');
+    expect(sent).toEqual([["busymate:events", '{"type":"support.chat.v1.unread","n":1}']]);
+  });
+
+  it("re-dispatches only a fixed open message to the page, in our origin", () => {
+    const posted: unknown[][] = [];
+    const { handlers } = loadPreload("../dist/preload.js", true, posted);
+    handlers.get("busymate:events")!({}, "support.chat.v1.open");
+    handlers.get("busymate:events")!({}, '{"type":"evil"}');
+    handlers.get("busymate:events")!({}, "anything else");
+    expect(posted).toEqual([[{ type: "support.chat.v1.open" }, "https://acme.busymate.ai"]]);
+  });
+
+  it("the events preload (microphone off) has identity and events, no microphone", () => {
+    const { exposed } = loadPreload("../dist/preload-events.js", true);
+    expect(Object.keys(exposed).sort()).toEqual(["BusymateBridge", "BusymateEvents"]);
+  });
+
+  it("the launcher preload exposes four fixed calls and relays state", () => {
+    const { exposed, sent, handlers } = loadPreload("../dist/launcher-preload.js", true);
+    const api = exposed.busymateLauncher!;
+    expect(Object.keys(api).sort()).toEqual(["dismiss", "onState", "shown", "tap"]);
+    const states: unknown[] = [];
+    api.onState!((s: unknown) => states.push(s));
+    handlers.get("busymate:launcher")!({}, '{"badge":2}');
+    handlers.get("busymate:launcher")!({}, "not json");
+    expect(states).toEqual([{ badge: 2 }]);
+    api.tap!(1);
+    api.tap!();
+    api.dismiss!();
+    api.shown!();
+    expect(sent.map((a) => a[1])).toEqual(["get", "tap:1", "tap", "dismiss", "shown"]);
   });
 });

@@ -43,6 +43,7 @@ tap. Test real acceptance and refusal on your own machine.
 | Guest / Identified | Guest supplies an account reader returning `null` (no mint request). Identified returns the entered account ID and calls your mint endpoint. An entered ID is **not** a login. |
 | Authenticated mint endpoint | The example's `mint` POSTs `nonce`, optional `aud`/`reason`, and the bridge-supplied `assistant`/`origin`, refuses redirects, and expects `{"token","nonce"}` with the same nonce. 401/403 means signed out; anything else fails closed. |
 | Backend session token | Optional Bearer credential for your existing backend, kept in memory only. Never enter signing or admin keys. |
+| Follow-ups / Openers / Screen | `followups`, `openers` (on by default) and `screen`; the Home / Plans / Checkout buttons call `chat.setScreen()`; the round button at the bottom right of the Settings window is the SDK launcher fed by `chat.attachLauncher()`. |
 | Microphone | Installs the adapter (combined preload) or the identity-only frozen preload. |
 | Handle close through onAction | Supplies `onAction`; OFF supplies `undefined`. Returns true only for `close`. |
 | onClose fallback | Supplies `onClose`; OFF supplies `undefined`. |

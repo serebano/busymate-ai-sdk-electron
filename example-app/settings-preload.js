@@ -10,7 +10,32 @@ contextBridge.exposeInMainWorld("demo", {
   accountChanged: (form) => ipcRenderer.invoke("demo:account-changed", form),
   closeChat: () => ipcRenderer.invoke("demo:close-chat"),
   reset: () => ipcRenderer.invoke("demo:reset"),
+  setScreen: (screen) => ipcRenderer.invoke("demo:screen", screen),
+  resetVisitor: () => ipcRenderer.invoke("demo:reset-visitor"),
   onLog: (callback) => {
     if (typeof callback === "function") ipcRenderer.on("demo:log", (_event, entry) => callback(entry));
   },
+});
+
+// The SDK's optional launcher (docs/unread.md): the same lines as dist/launcher-preload.js.
+const launcherListeners = new Set();
+ipcRenderer.on("busymate:launcher", (_event, payload) => {
+  let state;
+  try {
+    state = JSON.parse(String(payload));
+  } catch {
+    return;
+  }
+  for (const listener of launcherListeners) listener(state);
+});
+contextBridge.exposeInMainWorld("busymateLauncher", {
+  onState(callback) {
+    if (typeof callback === "function") {
+      launcherListeners.add(callback);
+      ipcRenderer.send("busymate:launcher", "get");
+    }
+  },
+  shown: () => ipcRenderer.send("busymate:launcher", "shown"),
+  tap: (index) => ipcRenderer.send("busymate:launcher", typeof index === "number" ? `tap:${index}` : "tap"),
+  dismiss: () => ipcRenderer.send("busymate:launcher", "dismiss"),
 });

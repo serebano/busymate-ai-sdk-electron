@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+Follow-ups and Openers (serebano/busymate-ai-src#7676).
+
+- **Follow-ups.** The chat preload now also exposes `window.BusymateEvents = { postMessage }` (contextBridge; no `ipcRenderer`). The main process accepts `support.chat.v1.unread` and `support.chat.v1.identity` only from the chat WebContents, from a frame whose security origin is an allowed chat origin, at most 16 KB, with the schema checked, and asks the frame to open at the newest message with a fixed `support.chat.v1.open`. New on the chat host: `unread`, `onUnread`, `refreshUnread()` (`POST /api/chat/unread`, also on focus), `badge`, `openChat()`, `resetVisitor()`, `attachLauncher()`. The visitor token is stored with Electron `safeStorage` (memory only when OS encryption is unavailable), never logged. Docs: `docs/unread.md`.
+- **Openers, on by default** (`openers: false` opts out): `setScreen`, `onOpener`, `reportOpener`, caps (one per launch, three a week, seven quiet days after a dismiss, Console limits win), follow-up wins, delay trigger, `GET /api/openers/v1` (`s=electron`), `POST /api/openers/v1/event`, seeding `opener=<id>.<render>[&reply=<i>]` on the chat URL after a tap. Docs: `docs/openers.md`.
+- **Optional launcher** for your own renderer: `dist/launcher-preload.js` and `dist/launcher.js` (also exports `@busymate/ai-electron/launcher-preload` and `/launcher`): chat button with badge, teaser and opener bubbles with quick replies, light and dark, accessible, CSP-safe. Hosts may use the API with their own UI instead.
+- New preload `dist/preload-events.js` (identity + events, no microphone) is used when `microphone: false`; the frozen identity-only preload is used only when microphone, follow-ups and openers are all off.
+- The frozen identity bridge (wire v2, build 2.0.0) and the microphone adapter 1.0.0 are byte-identical to 1.0.4 (pinned hashes unchanged).
+- Example app: follow-ups/openers switches, screen buttons, the launcher, and a smoke check for `BusymateEvents`.
+
 ## 1.0.4
 
 The default hosted chat address is now `https://busymate.ai/chat/w/<assistant>` (default guest chat `https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=en`), the single chat path across busymate.ai. Existing `/support/<assistant>` addresses keep working: Busymate redirects them permanently and the SDK only checks the origin, so a stored URL needs no migration. The identity wire v2 (build 2.0.0) and the microphone adapter 1.0.0 are unchanged (serebano/busymate-ai-src#6080). Distribution 1.0.3 is skipped on this platform so every Busymate SDK shares one 1.0.4 release.

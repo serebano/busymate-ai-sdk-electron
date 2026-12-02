@@ -6,8 +6,8 @@ const errorEl = document.getElementById("error");
 const logEl = document.getElementById("log");
 
 function fill(form) {
-  for (const name of ["assistant", "chatUrl", "locale", "origins", "accountId", "mintUrl"]) formEl.elements[name].value = form[name] ?? "";
-  for (const name of ["microphone", "handleCloseAction", "closeCallback"]) formEl.elements[name].checked = form[name] === true;
+  for (const name of ["assistant", "chatUrl", "locale", "origins", "accountId", "mintUrl", "screen"]) formEl.elements[name].value = form[name] ?? "";
+  for (const name of ["microphone", "followups", "openers", "handleCloseAction", "closeCallback"]) formEl.elements[name].checked = form[name] === true;
   formEl.elements.mode.value = form.signedIn ? "identified" : "guest";
 }
 
@@ -22,6 +22,9 @@ function read() {
     accountId: el.accountId.value,
     mintUrl: el.mintUrl.value,
     microphone: el.microphone.checked,
+    followups: el.followups.checked,
+    openers: el.openers.checked,
+    screen: el.screen.value,
     handleCloseAction: el.handleCloseAction.checked,
     closeCallback: el.closeCallback.checked,
   };
@@ -61,3 +64,11 @@ window.demo.state().then((state) => {
     `SDK ${v.sdk} · identity bridge ${v.bridge} · microphone adapter ${v.microphone} · Electron ${v.electron} (${v.platform})`;
   state.log.forEach(append);
 });
+
+for (const button of document.querySelectorAll("[data-screen]")) {
+  button.addEventListener("click", () => {
+    formEl.elements.screen.value = button.dataset.screen;
+    window.demo.setScreen(button.dataset.screen).then(show);
+  });
+}
+document.getElementById("resetVisitor").addEventListener("click", () => window.demo.resetVisitor());

@@ -95,10 +95,16 @@ async function openChat(value) {
       closeChat();
     }),
     microphone: value.microphone,
+    followups: value.followups,
+    openers: value.openers,
+    screen: value.screen || undefined,
     onEvent: (event) => record(event.type, describe(event)),
     window: { title: "Busymate chat", width: 440, height: 720 },
   });
   chat = created;
+  if (settingsWindow && !settingsWindow.isDestroyed()) created.attachLauncher(settingsWindow.webContents);
+  created.onUnread((unread) => record("unread", `${unread.count}${unread.preview ? " " + unread.preview : ""}`));
+  created.onOpener((opener) => record("opener", opener ? `${opener.messages.length} bubble(s), ${opener.quickReplies.length} reply(ies)` : "none"));
   created.window.on("closed", () => {
     if (chat === created) chat = null;
     record("chat", "closed");
@@ -155,6 +161,16 @@ function registerIpc() {
     record("accountChanged", accountId ? "signed in" : "signed out");
     return { ok: true };
   });
+  ipcMain.handle("demo:screen", (event, screen) => {
+    if (!fromSettings(event) || !chat) return { ok: false };
+    chat.setScreen(typeof screen === "string" ? screen : null);
+    record("screen", String(screen).slice(0, 40));
+    return { ok: true };
+  });
+  ipcMain.handle("demo:reset-visitor", (event) => {
+    if (fromSettings(event) && chat) chat.resetVisitor();
+    return { ok: true };
+  });
   ipcMain.handle("demo:close-chat", (event) => {
     if (fromSettings(event)) closeChat();
     return { ok: true };
@@ -198,7 +214,7 @@ async function smoke() {
     result.error = why;
   };
   try {
-    result.checks.settingsPreload = await settingsWindow.webContents.executeJavaScript("typeof window.demo === 'object' && typeof window.demo.apply === 'function' && typeof require === 'undefined'");
+    result.checks.settingsPreload = await settingsWindow.webContents.executeJavaScript("typeof window.demo === 'object' && typeof window.demo.apply === 'function' && typeof window.busymateLauncher.onState === 'function' && typeof require === 'undefined'");
     const value = validate(defaults()).value;
     const { host: opened, loaded } = await openChat(value);
     const wc = opened.webContents;
@@ -206,7 +222,7 @@ async function smoke() {
     const prefs = wc.getLastWebPreferences();
     result.checks.webPreferences = { contextIsolation: prefs.contextIsolation, sandbox: prefs.sandbox, nodeIntegration: prefs.nodeIntegration };
     result.checks.page = await wc.executeJavaScript(
-      "({ origin: location.origin, bridge: typeof (window.BusymateBridge && window.BusymateBridge.postMessage), microphone: typeof (window.BusymateMicrophone && window.BusymateMicrophone.postMessage), require: typeof require, process: typeof process })",
+      "({ origin: location.origin, bridge: typeof (window.BusymateBridge && window.BusymateBridge.postMessage), microphone: typeof (window.BusymateMicrophone && window.BusymateMicrophone.postMessage), events: typeof (window.BusymateEvents && window.BusymateEvents.postMessage), require: typeof require, process: typeof process })",
     );
     // Informational (the hosted chat's behaviour, not the SDK's): on `channel=desktop_sdk` the
     // document carries the generic native canvas (`data-native-chrome="1"`), never the
@@ -227,6 +243,7 @@ async function smoke() {
       prefs.nodeIntegration === false &&
       page.bridge === "function" &&
       page.microphone === "function" &&
+      page.events === "function" &&
       page.require === "undefined" &&
       page.process === "undefined";
     if (!result.ok) fail("a check failed");
