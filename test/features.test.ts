@@ -519,6 +519,33 @@ describe("features wiring (chat host)", () => {
     expect(f.api.bubblesVisible).toBe(false);
   });
 
+  it("attaching a launcher sends it the current state at once", () => {
+    const { wc, f } = setup();
+    say(wc, { type: "support.chat.v1.unread", n: 3, t: "Hi" });
+    const renderer = new FakeWebContents();
+    f.api.attachLauncher(renderer as never);
+    expect(JSON.parse(renderer.sent.at(-1)![1])).toMatchObject({ badge: 3, unread: { count: 3 } });
+  });
+
+  it("recheckOpener shows an opener that was held while the chat was in front", async () => {
+    let inFront = true;
+    const wc = new FakeWebContents();
+    const f = createFeatures(wc as never, {
+      assistant: "busyproxy",
+      origins: ORIGINS,
+      chatUrl: CHAT,
+      sdkVersion: "1.1.0",
+      isChatOpen: () => inFront,
+      options: { tokenStore: createMemoryTokenStore(), store: createMemoryStore(), fetch: vi.fn().mockResolvedValue(json({ ...ANSWER, trigger: { kind: "delay", value: 0 } })) as never },
+    });
+    f.api.setScreen("Plans");
+    await flush();
+    expect(f.api.opener).toBeNull();
+    inFront = false;
+    f.api.recheckOpener();
+    expect(f.api.opener?.id).toBe("op_1");
+  });
+
   it("resetVisitor drops the token, count and any opener", async () => {
     const { wc, f } = setup();
     say(wc, { type: "support.chat.v1.identity", v: TOKEN });

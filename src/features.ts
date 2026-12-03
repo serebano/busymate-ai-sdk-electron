@@ -51,6 +51,8 @@ export interface FeaturesApi {
   reportOpener(event: OpenerEventName, replyIndex?: number): boolean;
   /** The count a launcher badge should show: the unread count, or the opener's bubble count when larger. */
   readonly badge: number;
+  /** Ask again whether a waiting opener may show now: call it when your chat view is hidden or loses focus (the chat window does it for you). */
+  recheckOpener(): void;
   /** Show the chat (calls `onOpenChat`) and, when something is unread, jump to it. */
   openChat(): void;
   /** Forget the visitor token and the unread count (host sign-out or account change). */
@@ -232,8 +234,11 @@ export function createFeatures(
       followups?.reset();
       engine?.identityChanged();
     },
+    recheckOpener: () => engine?.recheck(),
     attachLauncher(renderer) {
       launchers.add(renderer);
+      // The page asked for its state ("get") before it was attached and was ignored: give it the current state now.
+      if (!renderer.isDestroyed()) renderer.send(LAUNCHER_CHANNEL, JSON.stringify(state()));
       renderer.once("destroyed", () => launchers.delete(renderer));
       return () => void launchers.delete(renderer);
     },

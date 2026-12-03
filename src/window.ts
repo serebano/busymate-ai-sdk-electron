@@ -350,6 +350,10 @@ export function createBusymateChatWindow(
   // A desktop window regaining focus is the app returning to the foreground.
   const onFocus = () => host.resume();
   window.on("focus", onFocus);
+  // A waiting opener shows once the chat is no longer the thing in front.
+  const onAway = () => host.recheckOpener();
+  window.on("blur", onAway);
+  window.on("hide", onAway);
   window.once("closed", () => host.dispose());
   return Object.defineProperty(host, "window", { value: window, enumerable: true }) as unknown as BusymateChatWindow;
 }
