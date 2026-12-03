@@ -5,3 +5,4 @@ out/
 *.tgz
 coverage/
 .DS_Store
+renderer/launcher.js

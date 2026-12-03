@@ -37,6 +37,19 @@
       <label class="row"><input type="checkbox" name="handleCloseAction"> Handle <code>close</code> through onAction</label>
       <label class="row"><input type="checkbox" name="closeCallback"> onClose fallback</label>
     </fieldset>
+    <fieldset>
+      <legend>Follow-ups and openers</legend>
+      <label class="row"><input type="checkbox" name="followups"> Follow-ups: unread badge and teaser</label>
+      <label class="row"><input type="checkbox" name="openers"> Openers: first message for the screen (on by default)</label>
+      <label>Screen <input name="screen" spellcheck="false"></label>
+      <div class="buttons">
+        <button type="button" data-screen="Home">Home</button>
+        <button type="button" data-screen="Plans">Plans</button>
+        <button type="button" data-screen="Checkout">Checkout</button>
+        <button type="button" id="resetVisitor">Reset visitor</button>
+      </div>
+      <p class="muted">The round chat button at the bottom right of this window is the SDK's optional launcher.</p>
+    </fieldset>
     <p id="error" role="alert"></p>
     <div class="buttons">
       <button type="submit">Apply and open chat</button>
@@ -51,5 +64,6 @@
     <ol id="log"></ol>
   </section>
   <script src="settings.js"></script>
+  <script src="launcher.js"></script>
 </body>
 </html>

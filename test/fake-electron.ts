@@ -105,6 +105,18 @@ export const systemPreferences = {
     return true;
   },
 };
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const userData = mkdtempSync(join(tmpdir(), "bm-electron-test-"));
+export const app = { getPath: (_name: string) => userData };
+/** Reversible stand-in for safeStorage: "enc:" + base64. */
+export const safeStorage = {
+  available: true,
+  isEncryptionAvailable: () => safeStorage.available,
+  encryptString: (text: string) => Buffer.from("enc:" + Buffer.from(text).toString("base64")),
+  decryptString: (data: Buffer) => Buffer.from(data.toString().replace(/^enc:/, ""), "base64").toString(),
+};
 const partitions = new Map<string, FakeSession>();
 export const session = {
   fromPartition(name: string) {
@@ -118,6 +130,8 @@ export const session = {
 };
 
 export const electron = {
+  app,
+  safeStorage,
   ipcMain,
   shell,
   systemPreferences,

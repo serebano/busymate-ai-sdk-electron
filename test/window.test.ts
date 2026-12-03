@@ -39,7 +39,7 @@ describe("origins", () => {
 
   it("defaults the guest chat to the desktop_sdk channel and English", () => {
     expect(sdk.DEFAULT_GUEST_CHAT_URL).toBe("https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=en");
-    expect(sdk.SDK_VERSION).toBe("1.0.4");
+    expect(sdk.SDK_VERSION).toBe("1.1.0");
     expect(sdk.MICROPHONE_ADAPTER).toBe("1.0.0");
   });
 });
@@ -131,11 +131,17 @@ describe("secure hosts", () => {
     expect(wc.reloads).toBe(1);
   });
 
-  it("uses the frozen identity-only preload when the microphone is off", () => {
+  it("uses the identity + events preload when only the microphone is off", () => {
     const chat = sdk.createBusymateChatView({ ...base, microphone: false });
     const prefs = created.views[0]!.options.webPreferences as Record<string, unknown>;
-    expect(String(prefs.preload)).toMatch(/frozen[\\/]v2[\\/]2\.0\.0[\\/]electron[\\/]preload\.js$/);
+    expect(String(prefs.preload)).toMatch(/dist[\\/]preload-events\.js$/);
     expect(chat.microphone).toBeNull();
+  });
+
+  it("uses the frozen identity-only preload when the microphone, follow-ups and openers are all off", () => {
+    sdk.createBusymateChatView({ ...base, microphone: false, followups: false, openers: false });
+    const prefs = created.views[0]!.options.webPreferences as Record<string, unknown>;
+    expect(String(prefs.preload)).toMatch(/frozen[\\/]v2[\\/]2\.0\.0[\\/]electron[\\/]preload\.js$/);
   });
 
   it("redacts query and fragment from logged URLs", () => {

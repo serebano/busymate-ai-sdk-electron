@@ -97,3 +97,13 @@ export function bridgePreloadPath(): string {
 export function preloadPath(): string {
   return fileURLToPath(new URL("../dist/preload.js", import.meta.url));
 }
+
+/** Absolute path of the identity preload plus the follow-ups/openers channel (no microphone port). */
+export function eventsPreloadPath(): string {
+  return fileURLToPath(new URL("../dist/preload-events.js", import.meta.url));
+}
+
+/** Absolute path of a small preload for YOUR renderer that shows the optional launcher. */
+export function launcherPreloadPath(): string {
+  return fileURLToPath(new URL("../dist/launcher-preload.js", import.meta.url));
+}

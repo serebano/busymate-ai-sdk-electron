@@ -15,8 +15,10 @@ import {
   type WebContents,
   type WebPreferences,
 } from "electron";
-import { bridgePreloadPath, frozenMain, preloadPath, type BridgeConfig, type BridgeHandle } from "./frozen.js";
+import { bridgePreloadPath, eventsPreloadPath, frozenMain, preloadPath, type BridgeConfig, type BridgeHandle } from "./frozen.js";
 import { installBusymateMicrophone, type MicrophoneEvent, type MicrophoneHandle, type MicrophoneOptions } from "./microphone.js";
+import { createFeatures, type FeaturesApi, type FeaturesOptions } from "./features.js";
+import { SDK_VERSION } from "./version.js";
 import { allowedOrigins, isAllowedOrigin, normalizeOrigin, originOfUrl } from "./origins.js";
 
 /** The dedicated session partition the chat uses unless you pass one. */
@@ -125,7 +127,7 @@ export function redact(url: string): string {
   }
 }
 
-export interface BusymateChatOptions extends Omit<BridgeConfig, "open"> {
+export interface BusymateChatOptions extends Omit<BridgeConfig, "open">, FeaturesOptions {
   /** The hosted chat URL (https). Its origin must be one of the allowed origins. */
   url: string;
   /** Install the microphone adapter and expose `window.BusymateMicrophone`. Default true. */
@@ -146,7 +148,7 @@ export interface BusymateChatOptions extends Omit<BridgeConfig, "open"> {
   media?: MicrophoneOptions["media"];
 }
 
-export interface BusymateChatHost {
+export interface BusymateChatHost extends FeaturesApi {
   /** The exact origins allowed to use the bridges and to be navigated to. */
   readonly origins: readonly string[];
   readonly webContents: WebContents;
@@ -207,7 +209,11 @@ function emitter(onEvent?: (event: BusymateHostEvent) => void) {
  * hardening, the frozen identity bridge and (optionally) the microphone adapter.
  * The WebContents must have been created with secureWebPreferences().
  */
-export function installBusymateChat(webContents: WebContents, options: BusymateChatOptions): BusymateChatHost {
+export function installBusymateChat(
+  webContents: WebContents,
+  options: BusymateChatOptions,
+  extra: { isChatOpen?: () => boolean } = {},
+): BusymateChatHost {
   const target = resolveChatTarget(options);
   const emit = emitter(options.onEvent);
   const openExternal = options.openExternal ?? openExternalHttps;
@@ -248,6 +254,15 @@ export function installBusymateChat(webContents: WebContents, options: BusymateC
       ? null
       : installBusymateMicrophone(webContents, { origins: target.origins, onEvent: emit, otherPermission, media });
 
+  const features = createFeatures(webContents, {
+    assistant: options.assistant,
+    origins: target.origins,
+    chatUrl: target.url,
+    sdkVersion: SDK_VERSION,
+    options,
+    isChatOpen: extra.isChatOpen,
+  });
+
   const onGone = (_event: unknown, details: RenderProcessGoneDetails) => {
     emit({ type: "render-process-gone", reason: details.reason, exitCode: details.exitCode });
     try {
@@ -265,26 +280,37 @@ export function installBusymateChat(webContents: WebContents, options: BusymateC
     ipcMain.removeListener(BRIDGE_CHANNEL, observe);
     bridge.dispose();
     microphone?.dispose();
+    features.dispose();
     if (!webContents.isDestroyed()) webContents.removeListener("render-process-gone", onGone);
   };
   webContents.once("destroyed", dispose);
 
-  return {
+  const host = {
     origins: target.origins,
     webContents,
     bridge,
     microphone,
     load: () => webContents.loadURL(target.url),
-    resume: () => bridge.resume(),
+    resume: () => {
+      bridge.resume();
+      features.resume();
+    },
     accountChanged: () => bridge.accountChanged(),
     dispose,
   };
+  // The features API has live getters (unread, opener, badge): copy the descriptors, not the values.
+  return Object.defineProperties(host, Object.getOwnPropertyDescriptors(features.api)) as unknown as BusymateChatHost;
 }
 
 function chatPreferences(options: BusymateChatOptions): WebPreferences {
   const session = options.session ?? (options.partition ? undefined : electronSession.fromPartition(DEFAULT_PARTITION));
   return secureWebPreferences({
-    preload: options.microphone === false ? bridgePreloadPath() : preloadPath(),
+    preload:
+      options.microphone !== false
+        ? preloadPath()
+        : options.followups === false && options.openers === false
+          ? bridgePreloadPath()
+          : eventsPreloadPath(),
     session,
     partition: options.partition,
   });
@@ -306,12 +332,30 @@ export function createBusymateChatWindow(
     ...options.window,
     webPreferences: chatPreferences(options),
   });
-  const host = installBusymateChat(window.webContents, options);
+  const host = installBusymateChat(
+    window.webContents,
+    {
+      ...options,
+      // A bubble or the launcher asks for the chat: bring this window forward.
+      onOpenChat: () => {
+        options.onOpenChat?.();
+        if (!window.isDestroyed()) {
+          window.show();
+          window.focus();
+        }
+      },
+    },
+    { isChatOpen: () => !window.isDestroyed() && window.isVisible() && window.isFocused() },
+  );
   // A desktop window regaining focus is the app returning to the foreground.
   const onFocus = () => host.resume();
   window.on("focus", onFocus);
+  // A waiting opener shows once the chat is no longer the thing in front.
+  const onAway = () => host.recheckOpener();
+  window.on("blur", onAway);
+  window.on("hide", onAway);
   window.once("closed", () => host.dispose());
-  return { ...host, window };
+  return Object.defineProperty(host, "window", { value: window, enumerable: true }) as unknown as BusymateChatWindow;
 }
 
 /** Create a WebContentsView hosting the chat with secure defaults. Add it to your window's contentView. */
@@ -319,5 +363,5 @@ export function createBusymateChatView(options: BusymateChatOptions): BusymateCh
   resolveChatTarget(options);
   const view = new WebContentsView({ webPreferences: chatPreferences(options) });
   const host = installBusymateChat(view.webContents, options);
-  return { ...host, view };
+  return Object.defineProperty(host, "view", { value: view, enumerable: true }) as unknown as BusymateChatView;
 }

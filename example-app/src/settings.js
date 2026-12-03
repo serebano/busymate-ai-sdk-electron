@@ -15,6 +15,9 @@ function defaults() {
     accountId: "",
     mintUrl: "",
     microphone: true,
+    followups: true,
+    openers: true,
+    screen: "Home",
     handleCloseAction: false,
     closeCallback: true,
   };
@@ -77,6 +80,8 @@ function validate(input) {
     if (!accountId) return { ok: false, error: "Identified mode requires your actual signed-in account ID. This is not a login." };
     if (!mint) return { ok: false, error: "Identified mode requires your authenticated HTTPS mint endpoint." };
   }
+  const screen = String(form.screen).trim();
+  if (screen.length > 120 || !/^[A-Za-z0-9 _./:-]*$/.test(screen)) return { ok: false, error: "Screen: letters, digits and space _ . / : - only (max 120)." };
   return {
     ok: true,
     value: {
@@ -88,6 +93,9 @@ function validate(input) {
       accountId: form.signedIn === true ? accountId : "",
       mintUrl: mint ? mint.href : "",
       microphone: form.microphone !== false,
+      followups: form.followups !== false,
+      openers: form.openers !== false,
+      screen,
       handleCloseAction: form.handleCloseAction === true,
       closeCallback: form.closeCallback !== false,
     },

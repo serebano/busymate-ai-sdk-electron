@@ -1,11 +1,13 @@
 {
   "name": "busymate-ai-electron-example",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "private": true,
   "description": "Example Electron app for @busymate/ai-electron: hosted guest chat, identity mint callback, microphone, settings and callbacks log.",
   "main": "main.js",
   "license": "UNLICENSED",
   "scripts": {
+    "prestart": "node scripts/copy-launcher.js",
+    "presmoke": "node scripts/copy-launcher.js",
     "start": "electron .",
     "smoke": "electron . --busymate-smoke"
   },

@@ -22,6 +22,13 @@ describe("example settings", () => {
     });
   });
 
+  it("turns follow-ups and openers on by default and validates the screen key", () => {
+    expect(validate(defaults()).value).toMatchObject({ followups: true, openers: true, screen: "Home" });
+    expect(validate({ ...defaults(), openers: false }).value.openers).toBe(false);
+    expect(validate({ ...defaults(), screen: "Order/123" }).ok).toBe(true);
+    expect(validate({ ...defaults(), screen: "<bad>" }).ok).toBe(false);
+  });
+
   it("applies the locale to the chat URL", () => {
     expect(validate({ ...defaults(), locale: "pt-BR" }).value.chatUrl).toBe("https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=pt-BR");
     expect(validate({ ...defaults(), locale: "x y" }).ok).toBe(false);
