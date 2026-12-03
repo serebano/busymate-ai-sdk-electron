@@ -38,4 +38,6 @@ contextBridge.exposeInMainWorld("busymateLauncher", {
   shown: () => ipcRenderer.send("busymate:launcher", "shown"),
   tap: (index) => ipcRenderer.send("busymate:launcher", typeof index === "number" ? `tap:${index}` : "tap"),
   dismiss: () => ipcRenderer.send("busymate:launcher", "dismiss"),
+  // The window width in CSS px: with "small screens: badge only" a window under 480 px shows no bubbles.
+  width: (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 100000 && ipcRenderer.send("busymate:launcher", `width:${Math.round(n)}`),
 });

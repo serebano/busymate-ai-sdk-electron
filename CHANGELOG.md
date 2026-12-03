@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+Opener fix (serebano/busymate-ai-src#7676). On a first launch the chat sends the visitor token after the host set the first screen; the new token dropped the fetched opener and forgot the screen, so that first screen never got its opener. A new visitor token now asks again for the current screen (a `resetVisitor()` still forgets it). The example app's own launcher preload now forwards the window width (`width`), as `dist/launcher-preload.js` does: without it the small-window rule (badge only under 480 px) never applied in the example, found in the real-window proof. No change to the frozen identity bridge or the microphone adapter (pinned hashes unchanged).
+
 ## 1.1.0
 
 Follow-ups and Openers (serebano/busymate-ai-src#7676).

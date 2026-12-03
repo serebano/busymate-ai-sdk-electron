@@ -456,6 +456,23 @@ describe("features wiring (chat host)", () => {
     expect(seen).toEqual([null, "op_1", null]);
   });
 
+  it("the first screen of a first launch still gets its opener when the visitor token arrives after it", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ ...ANSWER, trigger: { kind: "delay", value: 0 } }));
+    const { wc, f } = setup({ fetch: fetchMock });
+    f.api.setScreen("Plans"); // before the chat has said who the visitor is
+    say(wc, { type: "support.chat.v1.identity", v: TOKEN }); // the first launch: the token follows the screen
+    await flush();
+    await flush();
+    const calls = fetchMock.mock.calls.map(([url]) => new URL(url as string).searchParams.get("v"));
+    expect(calls[calls.length - 1]).toBe(TOKEN);
+    expect(f.api.opener?.id).toBe("op_1");
+    f.api.resetVisitor(); // a reset forgets the screen: no refetch until the host sets one again
+    const before = fetchMock.mock.calls.length;
+    await flush();
+    expect(fetchMock.mock.calls.length).toBe(before);
+    expect(f.api.opener).toBeNull();
+  });
+
   it("an unread follow-up wins over an opener that is waiting", async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ ...ANSWER, trigger: { kind: "delay", value: 0 } }));
     const { wc, f } = setup({ fetch: fetchMock });

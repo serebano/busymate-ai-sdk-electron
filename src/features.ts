@@ -132,7 +132,7 @@ export function createFeatures(
           engine?.recheck();
           push();
         },
-        onIdentity: () => engine?.identityChanged(),
+        onIdentity: (token) => engine?.identityChanged(token !== null),
       })
     : null;
 

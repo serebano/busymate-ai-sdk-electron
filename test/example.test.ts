@@ -99,3 +99,16 @@ describe("example callbacks", () => {
     expect(closeCallback(true, close)).toBe(close);
   });
 });
+
+describe("example launcher bridge", () => {
+  it("exposes the same five launcher calls as the SDK preload, width included (the narrow-window rule needs it)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const example = readFileSync(new URL("../example-app/settings-preload.js", import.meta.url), "utf8");
+    const sdk = readFileSync(new URL("../src/launcher-preload.ts", import.meta.url), "utf8");
+    for (const call of ["onState", "shown", "tap", "dismiss", "width"]) {
+      expect(example).toMatch(new RegExp(`\\b${call}\\b`));
+      expect(sdk).toMatch(new RegExp(`\\b${call}\\b`));
+    }
+    expect(example).toContain("`width:${Math.round(n)}`");
+  });
+});
