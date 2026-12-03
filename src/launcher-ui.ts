@@ -13,6 +13,7 @@ interface Api {
   shown(): void;
   tap(i?: number): void;
   dismiss(): void;
+  width?(n: number): void;
 }
 
 const CSS = `
@@ -56,6 +57,11 @@ function mount(host: HTMLElement, api: Api): void {
     node.textContent = text;
     return node;
   };
+
+  // The window's width decides whether a badge-only opener shows its bubbles (under 480 px).
+  const report = () => api.width?.(window.innerWidth);
+  window.addEventListener("resize", report);
+  report();
 
   api.onState((state) => {
     wrap.replaceChildren();

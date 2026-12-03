@@ -248,10 +248,16 @@ describe("opener parsing", () => {
     expect(sdk.pageKey("Plans")).toBe("screen:Plans");
     expect(sdk.pageKey("/pricing")).toBe("/pricing");
     const o = sdk.parseOpener(ANSWER, "Plans")!;
-    expect(sdk.seedItems(o)).toEqual([["opener", "op_1.r1"], ["opener_surface", "electron"]]);
-    expect(sdk.seedItems(o, 1)).toEqual([["opener", "op_1.r1"], ["reply", "1"], ["opener_surface", "electron"]]);
-    expect(sdk.seededUrl(CHAT + "&opener=old.x&reply=9", sdk.seedItems(o, 1))).toBe(CHAT + "&opener=op_1.r1&reply=1&opener_surface=electron");
+    expect(sdk.seedItems(o)).toEqual([["opener", "op_1.r1"], ["opener_variant", "v1"], ["opener_page", "screen:Plans"], ["opener_surface", "electron"]]);
+    expect(sdk.seedItems(o, 1)).toEqual([["opener", "op_1.r1"], ["reply", "1"], ["opener_variant", "v1"], ["opener_page", "screen:Plans"], ["opener_surface", "electron"]]);
+    const tested = sdk.parseOpener({ ...ANSWER, variant_id: undefined, test: true }, "")!;
+    expect(sdk.seedItems(tested)).toEqual([["opener", "op_1.r1"], ["opener_surface", "electron"], ["opener_test", "1"]]);
+    const SEEDED = "&opener=op_1.r1&reply=1&opener_variant=v1&opener_page=screen%3APlans&opener_surface=electron";
+    expect(sdk.seededUrl(CHAT + "&opener=old.x&reply=9&opener_variant=z&opener_page=p&opener_test=1&opener_surface=x", sdk.seedItems(o, 1))).toBe(CHAT + SEEDED);
     expect(sdk.seededUrl(CHAT + "&opener=old.x&opener_surface=x", null)).toBe(CHAT);
+    expect(sdk.showsBubbles(sdk.parseOpener({ ...ANSWER, caps: { small_screen_badge_only: true } }, "Plans")!, 479)).toBe(false);
+    expect(sdk.showsBubbles(sdk.parseOpener({ ...ANSWER, caps: { small_screen_badge_only: true } }, "Plans")!, 480)).toBe(true);
+    expect(sdk.showsBubbles(o, 100)).toBe(true);
   });
 });
 
@@ -445,7 +451,7 @@ describe("features wiring (chat host)", () => {
     say(wc, { type: "support.chat.v1.unread", n: 5, t: "Hi" });
     expect(f.api.badge).toBe(5);
     expect(f.api.reportOpener("tapped", 0)).toBe(true);
-    expect(wc.url).toBe(CHAT + "&opener=op_1.r1&reply=0&opener_surface=electron");
+    expect(wc.url).toBe(CHAT + "&opener=op_1.r1&reply=0&opener_variant=v1&opener_page=screen%3APlans&opener_surface=electron");
     expect(opened).toEqual(["open"]);
     expect(seen).toEqual([null, "op_1", null]);
   });
@@ -489,6 +495,28 @@ describe("features wiring (chat host)", () => {
     expect(JSON.parse(fm.mock.calls.at(-1)![1].body).e).toBe("dismissed");
     say(renderer, "get", "file://", "busymate:launcher");
     expect(last().opener).toBeNull();
+  });
+
+  it("a narrow window keeps only the badge when the Console asks for it, and re-checks on resize", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ ...ANSWER, trigger: { kind: "delay", value: 0 }, caps: { small_screen_badge_only: true } }));
+    const { f } = setup({ fetch: fetchMock });
+    const renderer = new FakeWebContents();
+    f.api.attachLauncher(renderer as never);
+    f.api.setScreen("Plans");
+    await flush();
+    const last = () => JSON.parse(renderer.sent.at(-1)![1]);
+    expect(last().opener).not.toBeNull(); // not measured yet
+    say(renderer, "width:300", "file://", "busymate:launcher");
+    expect(last()).toMatchObject({ opener: null, badge: 2 }); // badge only
+    expect(f.api.bubblesVisible).toBe(false);
+    say(renderer, "width:900", "file://", "busymate:launcher"); // resized wider
+    expect(last().opener).toMatchObject({ id: "op_1" });
+    expect(f.api.bubblesVisible).toBe(true);
+    f.api.setWindowWidth(479);
+    expect(last()).toMatchObject({ opener: null, badge: 2 });
+    say(renderer, "width:-5", "file://", "busymate:launcher"); // invalid: ignored
+    say(renderer, "width:abc", "file://", "busymate:launcher");
+    expect(f.api.bubblesVisible).toBe(false);
   });
 
   it("resetVisitor drops the token, count and any opener", async () => {

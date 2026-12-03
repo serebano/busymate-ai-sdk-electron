@@ -84,10 +84,10 @@ describe("sandboxed preload", () => {
     expect(Object.keys(exposed).sort()).toEqual(["BusymateBridge", "BusymateEvents"]);
   });
 
-  it("the launcher preload exposes four fixed calls and relays state", () => {
+  it("the launcher preload exposes five fixed calls and relays state", () => {
     const { exposed, sent, handlers } = loadPreload("../dist/launcher-preload.js", true);
     const api = exposed.busymateLauncher!;
-    expect(Object.keys(api).sort()).toEqual(["dismiss", "onState", "shown", "tap"]);
+    expect(Object.keys(api).sort()).toEqual(["dismiss", "onState", "shown", "tap", "width"]);
     const states: unknown[] = [];
     api.onState!((s: unknown) => states.push(s));
     handlers.get("busymate:launcher")!({}, '{"badge":2}');

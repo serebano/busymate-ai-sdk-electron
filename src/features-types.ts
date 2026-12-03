@@ -42,6 +42,8 @@ export interface BusymateOpener {
   /** Workspace limits from Console; used instead of the SDK defaults. */
   readonly caps?: OpenerCaps;
   readonly followupsWin?: boolean;
+  /** The Console's "small screens: badge only": a window narrower than 480 px shows the badge without the bubbles. */
+  readonly smallScreenBadgeOnly?: boolean;
   readonly test?: boolean;
 }
 

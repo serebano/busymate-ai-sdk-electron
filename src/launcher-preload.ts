@@ -1,5 +1,5 @@
 // Preload for YOUR renderer that shows the optional launcher. Exposes
-// `window.busymateLauncher` (state in, four fixed actions out). If your window
+// `window.busymateLauncher` (state in, five fixed actions out). If your window
 // already has a preload, copy these few lines into it. Never exposes ipcRenderer.
 import { contextBridge, ipcRenderer } from "electron";
 
@@ -32,4 +32,6 @@ contextBridge.exposeInMainWorld("busymateLauncher", {
   shown: () => ipcRenderer.send(CHANNEL, "shown"),
   tap: (index?: unknown) => ipcRenderer.send(CHANNEL, typeof index === "number" ? `tap:${index}` : "tap"),
   dismiss: () => ipcRenderer.send(CHANNEL, "dismiss"),
+  /** The window width in CSS px (small windows may show the badge only). */
+  width: (n?: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 100000 && ipcRenderer.send(CHANNEL, `width:${Math.round(n)}`),
 });

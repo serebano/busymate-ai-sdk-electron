@@ -7,6 +7,7 @@ An opener is a short message (one to three bubbles) with up to four quick replie
 - **On by default.** `openers: false` opts out. The workspace's Console Openers settings decide what shows; a workspace without openers costs one small request per screen at most (`204`, cached for the launch).
 - **You do:** call `chat.setScreen(...)` when the visible screen changes (or pass `screen:` once).
 - **Caps** (stored in the app's user-data folder): one opener per app launch, three per rolling week, none for seven days after a dismiss. Limits returned by the Console take precedence.
+- **Small windows:** when the Console turns on "small screens: badge only", a window narrower than 480 px shows the badge without the bubbles (`chat.bubblesVisible`; the ready-made launcher reports its window width, with your own UI call `chat.setWindowWidth(px)` on every resize).
 - **Follow-ups first:** while an unread follow-up waits, the opener waits (it is not shown and not counted).
 
 ```js

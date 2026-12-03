@@ -74,27 +74,42 @@ export function parseOpener(body: unknown, screen: string): BusymateOpener | nul
       ? {
           caps: { perVisit: count(c.per_visit, 1), perWeek: count(c.per_week, 3), quietDaysAfterDismiss: count(c.quiet_days, 7) },
           followupsWin: c.followups_win !== false,
+          ...(c.small_screen_badge_only === true ? { smallScreenBadgeOnly: true } : {}),
         }
       : {}),
     ...(o.test === true ? { test: true } : {}),
   };
 }
 
-/** The chat URL's seeding items: `opener=<id>.<render>` `opener_surface=electron` and, for a tapped quick reply, `reply=<index>`. */
+/** A window narrower than this many CSS px is a small screen (the web embed's breakpoint). */
+export const SMALL_WINDOW_WIDTH = 480;
+
+/** False when the Console asks for badge-only on small screens and the window is narrower than 480 px. An unmeasured window (null) shows the bubbles. */
+export function showsBubbles(opener: BusymateOpener, windowWidth: number | null): boolean {
+  return !opener.smallScreenBadgeOnly || windowWidth === null || windowWidth >= SMALL_WINDOW_WIDTH;
+}
+
+/**
+ * The chat URL's seeding items, in the order every SDK sends them: `opener=<id>.<render>`, `reply=<index>` for a tapped quick
+ * reply, `opener_variant`, `opener_page`, then `opener_surface=electron` (the SDK pins `channel=desktop_sdk`, so the frame
+ * needs the surface to seed) and `opener_test=1` for a Testing opener.
+ */
 export function seedItems(opener: BusymateOpener, replyIndex?: number): Array<[string, string]> {
   const items: Array<[string, string]> = [["opener", `${opener.id}.${opener.render}`]];
   if (replyIndex !== undefined) items.push(["reply", String(replyIndex)]);
-  // The SDK pins channel=desktop_sdk, so the frame needs the surface to seed (POST /api/openers/v1/seed?s=).
+  if (opener.variantId) items.push(["opener_variant", opener.variantId]);
+  if (opener.screen) items.push(["opener_page", pageKey(opener.screen)]);
   items.push(["opener_surface", "electron"]);
+  if (opener.test) items.push(["opener_test", "1"]);
   return items;
 }
+
+const SEED_KEYS = ["opener", "reply", "opener_variant", "opener_page", "opener_surface", "opener_test"];
 
 /** The chat URL with the seed (and any stale seed removed). */
 export function seededUrl(url: string, seed: Array<[string, string]> | null): string {
   const parsed = new URL(url);
-  parsed.searchParams.delete("opener");
-  parsed.searchParams.delete("reply");
-  parsed.searchParams.delete("opener_surface");
+  for (const key of SEED_KEYS) parsed.searchParams.delete(key);
   for (const [k, v] of seed ?? []) parsed.searchParams.set(k, v);
   return parsed.href;
 }

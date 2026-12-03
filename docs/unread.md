@@ -39,7 +39,7 @@ A small chat button with a count badge, the follow-up teaser (the preview line; 
 
 1. Give your renderer a preload that exposes `window.busymateLauncher`: either `preload: require("@busymate/ai-electron").launcherPreloadPath()` or copy the few lines of `src/launcher-preload.ts` into your existing preload.
 2. Load the script `@busymate/ai-electron/launcher` (`dist/launcher.js`) in that page, for example with a `<script>` tag after copying it next to your page (the example app's `scripts/copy-launcher.js`). Put `<div data-busymate-launcher data-label="Chat" data-dismiss-label="Dismiss"></div>` where you want it, or let it append itself bottom right.
-3. In the main process: `chat.attachLauncher(rendererWebContents)`. It returns a detach function. Only an attached renderer can send the four fixed actions (`shown`, `tap`, `dismiss`, `get`); everything is validated.
+3. In the main process: `chat.attachLauncher(rendererWebContents)`. It returns a detach function. Only an attached renderer can send the five fixed actions (`shown`, `tap`, `dismiss`, `get`, `width`); everything is validated.
 
 Or ignore the launcher and use `onUnread`, `badge` and `onOpener` with your own UI.
 

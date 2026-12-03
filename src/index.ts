@@ -43,7 +43,7 @@ export type {
 } from "./features-types.js";
 export type { FeaturesApi, FeaturesOptions, OpenersOptions } from "./features.js";
 export { parseEventMessage, parseUnread } from "./followups.js";
-export { DEFAULT_CAPS, normalizeScreen, pageKey, parseOpener, seededUrl, seedItems } from "./openers.js";
+export { DEFAULT_CAPS, normalizeScreen, pageKey, parseOpener, seededUrl, seedItems, showsBubbles, SMALL_WINDOW_WIDTH } from "./openers.js";
 export { createFileStore, createSafeStorageTokenStore } from "./stores.js";
 export { allowedOrigins, isAllowedOrigin, normalizeOrigin, originOfUrl, parseExactOrigin } from "./origins.js";
 export {

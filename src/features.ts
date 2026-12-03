@@ -4,7 +4,7 @@
 import { ipcMain, type IpcMainEvent, type WebContents } from "electron";
 import type { BusymateOpener, BusymateUnread, KeyValueStore, LauncherState, OpenerCaps, OpenerEventName, TokenStore } from "./features-types.js";
 import { installFollowUps, NO_UNREAD, type FollowUps } from "./followups.js";
-import { createOpenersEngine, seedItems, seededUrl, type OpenersEngine } from "./openers.js";
+import { createOpenersEngine, seedItems, seededUrl, showsBubbles, type OpenersEngine } from "./openers.js";
 import { createFileStore, createSafeStorageTokenStore } from "./stores.js";
 
 export const LAUNCHER_CHANNEL = "busymate:launcher";
@@ -42,6 +42,10 @@ export interface FeaturesApi {
   /** The screen the person is on (a route or page key). Does nothing while Openers is off. */
   setScreen(key: string | null): void;
   readonly opener: BusymateOpener | null;
+  /** False while the opener's bubbles must stay hidden: the Console asks for badge-only on small screens and the window is under 480 px. The badge still counts the opener. */
+  readonly bubblesVisible: boolean;
+  /** The width in CSS px of the window that shows your launcher; call it on every resize (the built-in launcher does). Updates the launcher state when the bubbles appear or hide. */
+  setWindowWidth(width: number): void;
   onOpener(listener: (opener: BusymateOpener | null) => void): () => void;
   /** For your own UI: `shown` once drawn, `tapped` (optionally with the 0-based reply index) opens the chat seeded, `dismissed` starts the quiet period. */
   reportOpener(event: OpenerEventName, replyIndex?: number): boolean;
@@ -92,6 +96,7 @@ export function createFeatures(
   const openerListeners = new Set<(opener: BusymateOpener | null) => void>();
   const launchers = new Set<WebContents>();
   let current: BusymateOpener | null = null;
+  let windowWidth: number | null = null;
   let followups: FollowUps | null = null;
   let engine: OpenersEngine | null = null;
 
@@ -100,7 +105,7 @@ export function createFeatures(
     const u = followups?.unread ?? NO_UNREAD;
     return {
       unread: { count: u.count, preview: u.preview, at: u.at ? u.at.toISOString() : null },
-      opener: current ? { id: current.id, messages: [...current.messages], quickReplies: [...current.quickReplies] } : null,
+      opener: current && showsBubbles(current, windowWidth) ? { id: current.id, messages: [...current.messages], quickReplies: [...current.quickReplies] } : null,
       badge: badge(),
     };
   };
@@ -174,6 +179,10 @@ export function createFeatures(
     if (!launchers.has(event.sender) || typeof raw !== "string" || raw.length > 64) return;
     const [op, arg] = raw.split(":");
     const index = arg === undefined ? undefined : Number(arg);
+    if (op === "width") {
+      if (index !== undefined && Number.isInteger(index) && index >= 0 && index <= 100_000) api.setWindowWidth(index);
+      return;
+    }
     if (index !== undefined && !(Number.isInteger(index) && index >= 0 && index < 4)) return;
     if (op === "get") event.sender.send(LAUNCHER_CHANNEL, JSON.stringify(state()));
     else if (op === "shown") api.reportOpener("shown");
@@ -195,6 +204,15 @@ export function createFeatures(
     setScreen: (key) => engine?.setScreen(key),
     get opener() {
       return current;
+    },
+    get bubblesVisible() {
+      return current !== null && showsBubbles(current, windowWidth);
+    },
+    setWindowWidth(width) {
+      if (!Number.isFinite(width) || width < 0 || width === windowWidth) return;
+      const before = current !== null && showsBubbles(current, windowWidth);
+      windowWidth = width;
+      if (before !== (current !== null && showsBubbles(current, windowWidth))) push();
     },
     onOpener(listener) {
       openerListeners.add(listener);
