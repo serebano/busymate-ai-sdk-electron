@@ -248,10 +248,10 @@ describe("opener parsing", () => {
     expect(sdk.pageKey("Plans")).toBe("screen:Plans");
     expect(sdk.pageKey("/pricing")).toBe("/pricing");
     const o = sdk.parseOpener(ANSWER, "Plans")!;
-    expect(sdk.seedItems(o)).toEqual([["opener", "op_1.r1"]]);
-    expect(sdk.seedItems(o, 1)).toEqual([["opener", "op_1.r1"], ["reply", "1"]]);
-    expect(sdk.seededUrl(CHAT + "&opener=old.x&reply=9", sdk.seedItems(o, 1))).toBe(CHAT + "&opener=op_1.r1&reply=1");
-    expect(sdk.seededUrl(CHAT + "&opener=old.x", null)).toBe(CHAT);
+    expect(sdk.seedItems(o)).toEqual([["opener", "op_1.r1"], ["opener_surface", "electron"]]);
+    expect(sdk.seedItems(o, 1)).toEqual([["opener", "op_1.r1"], ["reply", "1"], ["opener_surface", "electron"]]);
+    expect(sdk.seededUrl(CHAT + "&opener=old.x&reply=9", sdk.seedItems(o, 1))).toBe(CHAT + "&opener=op_1.r1&reply=1&opener_surface=electron");
+    expect(sdk.seededUrl(CHAT + "&opener=old.x&opener_surface=x", null)).toBe(CHAT);
   });
 });
 
@@ -445,7 +445,7 @@ describe("features wiring (chat host)", () => {
     say(wc, { type: "support.chat.v1.unread", n: 5, t: "Hi" });
     expect(f.api.badge).toBe(5);
     expect(f.api.reportOpener("tapped", 0)).toBe(true);
-    expect(wc.url).toBe(CHAT + "&opener=op_1.r1&reply=0");
+    expect(wc.url).toBe(CHAT + "&opener=op_1.r1&reply=0&opener_surface=electron");
     expect(opened).toEqual(["open"]);
     expect(seen).toEqual([null, "op_1", null]);
   });

@@ -80,10 +80,12 @@ export function parseOpener(body: unknown, screen: string): BusymateOpener | nul
   };
 }
 
-/** The chat URL's seeding items: `opener=<id>.<render>` and, for a tapped quick reply, `reply=<index>`. */
+/** The chat URL's seeding items: `opener=<id>.<render>` `opener_surface=electron` and, for a tapped quick reply, `reply=<index>`. */
 export function seedItems(opener: BusymateOpener, replyIndex?: number): Array<[string, string]> {
   const items: Array<[string, string]> = [["opener", `${opener.id}.${opener.render}`]];
   if (replyIndex !== undefined) items.push(["reply", String(replyIndex)]);
+  // The SDK pins channel=desktop_sdk, so the frame needs the surface to seed (POST /api/openers/v1/seed?s=).
+  items.push(["opener_surface", "electron"]);
   return items;
 }
 
@@ -92,6 +94,7 @@ export function seededUrl(url: string, seed: Array<[string, string]> | null): st
   const parsed = new URL(url);
   parsed.searchParams.delete("opener");
   parsed.searchParams.delete("reply");
+  parsed.searchParams.delete("opener_surface");
   for (const [k, v] of seed ?? []) parsed.searchParams.set(k, v);
   return parsed.href;
 }
