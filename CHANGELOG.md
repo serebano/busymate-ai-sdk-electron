@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+Bubbles read on any window background (serebano/busymate-ai-src#7676). The built-in launcher's follow-up bubble, opener bubbles, dismiss button and quick replies wear one elevation: their hairline border, a tight contact shadow and a soft ambient one (`0 1px 2px, 0 6px 20px` at 13% black, the website widget's values). The quick replies and the dismiss button had no shadow. In the dark scheme the shadows deepen. `src/launcher-ui.ts` only (`dist/launcher.js` 3,317 → 3,429 B); no layout change, no asset, no request, no wire change.
+
 ## 1.1.1
 
 Opener fix (serebano/busymate-ai-src#7676). On a first launch the chat sends the visitor token after the host set the first screen; the new token dropped the fetched opener and forgot the screen, so that first screen never got its opener. A new visitor token now asks again for the current screen (a `resetVisitor()` still forgets it). The example app's own launcher preload now forwards the window width (`width`), as `dist/launcher-preload.js` does: without it the small-window rule (badge only under 480 px) never applied in the example, found in the real-window proof. No change to the frozen identity bridge or the microphone adapter (pinned hashes unchanged).
