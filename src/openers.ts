@@ -142,8 +142,12 @@ export interface OpenersEngine {
   report(event: OpenerEventName, replyIndex?: number): boolean;
   /** Hide without an event (the chat opened another way). */
   consume(): void;
-  /** The visitor token changed or was reset: drop everything that was fetched. */
-  identityChanged(): void;
+  /**
+   * The visitor token changed or was reset: drop everything that was fetched. With `refetch` (a new token
+   * arrived, as on a first launch where the chat sends it after the first screen was set) the current screen
+   * is asked for again, so it is not left without its opener; without it (reset) the screen is forgotten.
+   */
+  identityChanged(refetch?: boolean): void;
   /** The hold (unread, open chat) may have ended: show a fetched opener whose trigger already fired. */
   recheck(): void;
   readonly current: BusymateOpener | null;
@@ -353,11 +357,12 @@ export function createOpenersEngine(host: OpenersHost): OpenersEngine {
       }
       return true;
     },
-    identityChanged() {
+    identityChanged(refetch = false) {
       cancel();
       hide();
       cache.clear();
-      screen = "";
+      if (!refetch) screen = "";
+      else if (screen) void start(screen);
     },
     consume() {
       hide();
