@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- License: the SDK is now MIT. Adds a `LICENSE` file; packages carry it from the next release. No SDK code or wire change.
+
 ## 1.1.2
 
 Bubbles read on any window background (serebano/busymate-ai-src#7676). The built-in launcher's follow-up bubble, opener bubbles, dismiss button and quick replies wear one elevation: their hairline border, a tight contact shadow and a soft ambient one (`0 1px 2px, 0 6px 20px` at 13% black, the website widget's values). The quick replies and the dismiss button had no shadow. In the dark scheme the shadows deepen. `src/launcher-ui.ts` only (`dist/launcher.js` 3,317 → 3,429 B); no layout change, no asset, no request, no wire change.

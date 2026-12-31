@@ -1,5 +1,13 @@
 # Busymate AI SDK for Electron — 1.1.2
 
+## What it is for
+
+This repository is for developers of **desktop apps built with Electron**. With it, your app shows your Busymate AI assistant's chat inside its own window. People ask in your app; the assistant answers from what you gave it about your business, and your team can take over the conversation. If your users sign in to your app, the chat can know who they are.
+
+You need a Busymate AI workspace. [Try it with your website address](https://busymate.ai/try?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron), without signing up.
+
+## What is in it
+
 Official independent Electron package for Busymate AI hosted chat: `@busymate/ai-electron`. Install once in your app; hosted chat receives web updates independently.
 
 It ships the frozen identity bridge `BusymateBridge` (identity wire v2, immutable build 2.0.0, byte-identical to `https://busymate.ai/sdk/v2/2.0.0/electron/`) plus `BusymateMicrophone` (microphone wire 1, adapter 1.0.0), the follow-ups channel `BusymateEvents` (unread badge and teaser, [docs/unread.md](docs/unread.md)), Openers on by default ([docs/openers.md](docs/openers.md)), and a main-process helper that creates the chat `BrowserWindow` or `WebContentsView` with secure defaults.
@@ -102,3 +110,18 @@ npm run build && npm run typecheck && npm run lint && npm test
 CI (`sdk-check`, our own k3s Linux runners only; the package is plain JS, so there is no macOS or Windows leg) runs that, builds the example against the packed tarball, and launches the example under xvfb on Linux (renderer `sandbox: true` webPreferences, real hosted guest chat, both bridges present, no Node.js in the page; the runner pod has no user namespaces, so Chromium's OS process sandbox is off there with `--no-sandbox`). It does not certify OS microphone dialogs, code signing/notarization, auto-update or your backend integration.
 
 Distribution 1.1.2 differs from identity wire 2/build 2.0.0 and microphone wire 1/adapter 1.0.0. [Release manifest](release-manifest.json) pins the source hashes; the frozen kit files match `https://busymate.ai/sdk/v2/2.0.0/SHA256SUMS`. This repository is canonical for Electron SDK releases; [busymate.ai official documentation](https://busymate.ai/docs/guides/electron-sdk?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron) owns the human integration guides ([identity bridge compatibility](https://busymate.ai/docs/guides/app-bridge-v2?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron)). See [changelog](CHANGELOG.md) and [v2 wire contract](CONTRACT-v2.md).
+
+## Part of Busymate AI
+
+[Busymate AI](https://busymate.ai?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron) gives a business its own AI assistant. It answers customers on the website, in messaging apps, by email and inside the business's own apps, and hands over to a person when one is needed. The product itself is closed source; these are its public repositories:
+
+- **Start here:** [busymate-ai](https://github.com/serebano/busymate-ai), with what the product is, issues and discussions
+- **SDKs:** [Web](https://github.com/serebano/busymate-ai-sdk-web) · [iOS](https://github.com/serebano/busymate-ai-sdk-ios) · [Android](https://github.com/serebano/busymate-ai-sdk-android) · [macOS](https://github.com/serebano/busymate-ai-sdk-macos) · [Windows](https://github.com/serebano/busymate-ai-sdk-windows) · [Linux](https://github.com/serebano/busymate-ai-sdk-linux) · **Electron** (this one) · [Tauri](https://github.com/serebano/busymate-ai-sdk-tauri) · [Verify](https://github.com/serebano/busymate-ai-sdk-verify)
+- **Plugins for AI apps:** [Claude](https://github.com/serebano/busymate-ai-plugin-anthropic) · [ChatGPT and Codex](https://github.com/serebano/busymate-ai-plugin-openai)
+- **Integrations and apps:** [Shopify app](https://github.com/serebano/busymate-ai-connector-shopify) · [Desktop app downloads](https://github.com/serebano/busymate-ai-desktop)
+
+[Documentation](https://busymate.ai/docs?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron) · [SDK overview](https://busymate.ai/docs/guides/sdks?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-electron) · [Report a problem](https://github.com/serebano/busymate-ai/issues/new/choose)
+
+## License
+
+[MIT](LICENSE)

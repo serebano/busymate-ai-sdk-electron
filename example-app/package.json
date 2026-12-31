@@ -4,7 +4,7 @@
   "private": true,
   "description": "Example Electron app for @busymate/ai-electron: hosted guest chat, identity mint callback, microphone, settings and callbacks log.",
   "main": "main.js",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "prestart": "node scripts/copy-launcher.js",
     "presmoke": "node scripts/copy-launcher.js",
